@@ -12,7 +12,7 @@
   },
   "files": ["dist", "README.md", "LICENSE"],
   "engines": { "node": ">=20" },
-  "packageManager": "pnpm@11.2.2",
+  "packageManager": "pnpm@9.15.9",
   "repository": { "type": "git", "url": "git+https://github.com/linky-hub/linkyhub-webhooks-js.git" },
   "homepage": "https://linkyhub.net/docs/webhooks",
   "keywords": ["linkyhub", "webhooks", "standard-webhooks", "hmac"],
