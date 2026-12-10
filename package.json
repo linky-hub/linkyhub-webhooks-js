@@ -1,0 +1,31 @@
+{
+  "name": "@linkyhub/webhooks",
+  "version": "0.1.0",
+  "description": "Verify Linky Hub webhooks (Standard Webhooks). Zero dependencies; Node and edge runtimes.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./node": { "types": "./dist/node.d.ts", "default": "./dist/node.js" }
+  },
+  "files": ["dist", "README.md", "LICENSE"],
+  "engines": { "node": ">=20" },
+  "packageManager": "pnpm@11.2.2",
+  "repository": { "type": "git", "url": "git+https://github.com/linky-hub/linkyhub-webhooks-js.git" },
+  "homepage": "https://linkyhub.net/docs/webhooks",
+  "keywords": ["linkyhub", "webhooks", "standard-webhooks", "hmac"],
+  "scripts": {
+    "build": "rm -rf dist && tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "prepublishOnly": "pnpm build && pnpm test"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.9.0",
+    "vitest": "^4.1.0"
+  },
+  "publishConfig": { "access": "public", "provenance": true }
+}
