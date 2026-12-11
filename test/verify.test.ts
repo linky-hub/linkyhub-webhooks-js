@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { sign, verify, WebhookVerificationError } from "../src/index.js";
-import { verify as verifyNode } from "../src/node.js";
+import { sign, verify, verifyLinkClicked, WebhookVerificationError } from "../src/index.js";
+import { verify as verifyNode, verifyLinkClicked as verifyLinkClickedNode } from "../src/node.js";
 
 // Vector from the Standard Webhooks reference test suite.
 const V = {
@@ -57,5 +57,27 @@ describe("sign", () => {
     expect(evt.type).toBe("order.paid");
     expect(evt.data.orderId).toBe("o1");
     expect(evt.creator.id).toBe("c1");
+  });
+});
+
+describe("link.clicked", () => {
+  const secret = V.secret;
+  const click = { pageId: "p", blockId: "b", blockKey: "shop", url: "https://x", referrer: null, country: "NZ", device: "mobile", ts: "2026-12-11T00:00:00Z" };
+  const send = async (data: unknown, type = "link.clicked") => {
+    const body = JSON.stringify({ id: "e", type, timestamp: 0, data });
+    return [{ "webhook-id": "m", "webhook-timestamp": String(V.ts), "webhook-signature": await sign(secret, "m", V.ts, body) }, body] as const;
+  };
+  it("returns a single click as one item", async () => {
+    const [h, b] = await send(click);
+    await expect(verifyLinkClicked(secret, h, b, opts)).resolves.toEqual([click]);
+    expect(verifyLinkClickedNode(secret, h, b, opts)).toEqual([click]);
+  });
+  it("unwraps a batch", async () => {
+    const [h, b] = await send({ events: [click, { ...click, blockKey: null }] });
+    expect(await verifyLinkClicked(secret, h, b, opts)).toHaveLength(2);
+  });
+  it("rejects other event types", async () => {
+    const [h, b] = await send(click, "order.paid");
+    await expect(verifyLinkClicked(secret, h, b, opts)).rejects.toThrow(WebhookVerificationError);
   });
 });

@@ -61,6 +61,19 @@ Deliveries can arrive more than once and out of order: skip duplicates by `webho
 
 `sign(secret, id, timestampSeconds, payload)` produces a `webhook-signature` value, for tests.
 
+### Link clicks
+
+`link.clicked` carries `{ pageId, blockId, blockKey, url, referrer, country, device, ts }`, or a batch `{ events: [...] }`. `verifyLinkClicked` verifies and always gives you an array:
+
+```ts
+import { verifyLinkClicked } from "@linkyhub/webhooks";
+
+const clicks = await verifyLinkClicked(process.env.LINKYHUB_WEBHOOK_SECRET!, req.headers, rawBody);
+for (const c of clicks) console.log(c.blockKey, c.url, c.country);
+```
+
+For an event you already verified, `linkClicks(event)` does the unwrapping.
+
 ## Develop
 
 ```bash

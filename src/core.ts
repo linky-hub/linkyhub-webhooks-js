@@ -95,3 +95,25 @@ export function finish<T>(p: Prepared, expected: string): WebhookEvent<T> {
     throw new WebhookVerificationError("Payload is not JSON");
   }
 }
+
+/** One click, as sent by the `link.clicked` webhook. */
+export interface LinkClicked {
+  pageId: string;
+  blockId: string;
+  blockKey: string | null;
+  url: string;
+  referrer: string | null;
+  country: string | null;
+  device: string | null;
+  /** ISO-8601 time of the click. */
+  ts: string;
+}
+/** `link.clicked` data: a single click, or a batch `{ events: [...] }`. */
+export type LinkClickedData = LinkClicked | { events: LinkClicked[] };
+
+/** Clicks in a verified `link.clicked` event, whether it arrived single or batched. */
+export function linkClicks(event: WebhookEvent<unknown>): LinkClicked[] {
+  if (event.type !== "link.clicked") throw new WebhookVerificationError(`Expected link.clicked, got ${event.type}`);
+  const d = event.data as LinkClickedData;
+  return "events" in d && Array.isArray(d.events) ? d.events : [d as LinkClicked];
+}

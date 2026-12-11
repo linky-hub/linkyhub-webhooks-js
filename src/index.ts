@@ -1,6 +1,6 @@
-import { decodeSecret, finish, prepare, toBase64, type HeaderSource, type VerifyOptions, type WebhookEvent } from "./core.js";
+import { linkClicks, type LinkClicked, decodeSecret, finish, prepare, toBase64, type HeaderSource, type VerifyOptions, type WebhookEvent } from "./core.js";
 
-export { WebhookVerificationError, type HeaderSource, type VerifyOptions, type WebhookEvent } from "./core.js";
+export { WebhookVerificationError, linkClicks, type LinkClicked, type LinkClickedData, type HeaderSource, type VerifyOptions, type WebhookEvent } from "./core.js";
 
 /**
  * Verify a Linky Hub webhook with WebCrypto (Node 20+, Deno, Bun, Cloudflare Workers, Vercel Edge).
@@ -23,4 +23,9 @@ export async function sign(secret: string, id: string, timestamp: number, payloa
   const key = await crypto.subtle.importKey("raw", decodeSecret(secret) as BufferSource, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${id}.${timestamp}.${payload}`));
   return `v1,${toBase64(new Uint8Array(mac))}`;
+}
+
+/** Verify a `link.clicked` webhook and return its clicks (one, or every click in a batch). */
+export async function verifyLinkClicked(secret: string, headers: HeaderSource, payload: string | Uint8Array, opts?: VerifyOptions): Promise<LinkClicked[]> {
+  return linkClicks(await verify(secret, headers, payload, opts));
 }
