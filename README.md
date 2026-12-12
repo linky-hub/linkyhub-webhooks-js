@@ -72,6 +72,8 @@ const clicks = await verifyLinkClicked(process.env.LINKYHUB_WEBHOOK_SECRET!, req
 for (const c of clicks) console.log(c.blockKey, c.url, c.country);
 ```
 
+It works for app webhooks and for a page's own click webhook (body `{ event: "link.clicked", events }`), checks `webhook-signature` over `id.timestamp.body` and rejects timestamps more than 5 minutes off (`toleranceSeconds`), so a captured request can't be replayed. Code still relying on the deprecated body-only `x-linkyhub-signature` can pass `{ allowLegacySignature: true }` during the migration; it is used only when `webhook-signature` is absent and is replayable, so turn it off once you see the new headers.
+
 For an event you already verified, `linkClicks(event)` does the unwrapping.
 
 ## Develop

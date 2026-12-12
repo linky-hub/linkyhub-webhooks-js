@@ -80,4 +80,29 @@ describe("link.clicked", () => {
     const [h, b] = await send(click, "order.paid");
     await expect(verifyLinkClicked(secret, h, b, opts)).rejects.toThrow(WebhookVerificationError);
   });
+  it("reads a page click webhook body and rejects old timestamps", async () => {
+    const body = JSON.stringify({ event: "link.clicked", events: [click] });
+    const sig = await sign(secret, "msg_1", V.ts, body);
+    const h = { "webhook-id": "msg_1", "webhook-timestamp": String(V.ts), "webhook-signature": sig };
+    await expect(verifyLinkClicked(secret, h, body, opts)).resolves.toEqual([click]);
+    expect(verifyLinkClickedNode(secret, h, body, opts)).toEqual([click]);
+    await expect(verifyLinkClicked(secret, h, body, { now: V.ts + 301 })).rejects.toThrow(/too old/);
+    expect(() => verifyLinkClickedNode(secret, h, body, { now: V.ts + 301 })).toThrow(/too old/);
+  });
+  it("accepts the legacy x-linkyhub-signature only when allowed", async () => {
+    const custom = "my own page secret!";
+    const body = JSON.stringify({ event: "link.clicked", events: [click] });
+    const { createHmac } = await import("node:crypto");
+    const h = { "x-linkyhub-signature": `sha256=${createHmac("sha256", custom).update(body).digest("hex")}` };
+    await expect(verifyLinkClicked(custom, h, body)).rejects.toThrow(/Missing/);
+    await expect(verifyLinkClicked(custom, h, body, { allowLegacySignature: true })).resolves.toEqual([click]);
+    expect(verifyLinkClickedNode(custom, h, body, { allowLegacySignature: true })).toEqual([click]);
+    await expect(verifyLinkClicked(custom, h, body + " ", { allowLegacySignature: true })).rejects.toThrow(/No matching/);
+  });
+  it("uses a non-base64 custom secret as its own bytes", async () => {
+    const custom = "my own page secret!";
+    const body = JSON.stringify({ event: "link.clicked", events: [click] });
+    const h = { "webhook-id": "m", "webhook-timestamp": String(V.ts), "webhook-signature": await sign(custom, "m", V.ts, body) };
+    expect(verifyLinkClickedNode(custom, h, body, opts)).toEqual([click]);
+  });
 });

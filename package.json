@@ -1,6 +1,6 @@
 {
   "name": "@linkyhub/webhooks",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Verify Linky Hub webhooks (Standard Webhooks). Zero dependencies; Node and edge runtimes.",
   "license": "MIT",
   "type": "module",

@@ -19,6 +19,11 @@ export interface VerifyOptions {
   toleranceSeconds?: number;
   /** For tests: the current time in epoch seconds. */
   now?: number;
+  /**
+   * verifyLinkClicked only: when `webhook-signature` is absent, accept the deprecated body-only
+   * `x-linkyhub-signature: sha256=<hex>`. It has no timestamp, so it can be replayed. Default false.
+   */
+  allowLegacySignature?: boolean;
 }
 
 export class WebhookVerificationError extends Error {
@@ -64,11 +69,27 @@ export function decodeSecret(secret: string): Uint8Array {
   const b64 = secret.startsWith("whsec_") ? secret.slice(6) : secret;
   try {
     const bin = atob(b64);
-    if (!bin.length) throw new Error();
-    return Uint8Array.from(bin, (c) => c.charCodeAt(0));
+    if (bin.length) return Uint8Array.from(bin, (c) => c.charCodeAt(0));
   } catch {
-    throw new WebhookVerificationError("Signing secret is not valid base64 (expected whsec_…)");
+    // Not base64: a custom page-webhook secret, used as its own UTF-8 bytes (as Linky Hub signs it).
   }
+  return new TextEncoder().encode(secret);
+}
+
+/** The deprecated `x-linkyhub-signature` hex value, or undefined when it should not be used. */
+export function legacySignature(headers: HeaderSource, opts: VerifyOptions = {}): string | undefined {
+  if (!opts.allowLegacySignature || header(headers, "webhook-signature")) return undefined;
+  const sig = header(headers, "x-linkyhub-signature");
+  if (!sig?.startsWith("sha256=")) throw new WebhookVerificationError("Missing webhook-id, webhook-timestamp or webhook-signature header");
+  return sig.slice(7).toLowerCase();
+}
+
+export function toHex(bytes: Uint8Array): string {
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+export function parseLegacy<T>(payload: string | Uint8Array, given: string, expected: string): WebhookEvent<T> {
+  return finish<T>({ key: new Uint8Array(), signedContent: "", signatures: [given], payload: typeof payload === "string" ? payload : new TextDecoder().decode(payload) }, expected);
 }
 
 export function toBase64(bytes: Uint8Array): string {
@@ -111,8 +132,13 @@ export interface LinkClicked {
 /** `link.clicked` data: a single click, or a batch `{ events: [...] }`. */
 export type LinkClickedData = LinkClicked | { events: LinkClicked[] };
 
-/** Clicks in a verified `link.clicked` event, whether it arrived single or batched. */
+/**
+ * Clicks in a verified `link.clicked` event, whether it arrived single or batched: an app webhook envelope,
+ * or a page click webhook body `{ event: "link.clicked", events: [...] }`.
+ */
 export function linkClicks(event: WebhookEvent<unknown>): LinkClicked[] {
+  const page = event as unknown as { event?: string; events?: LinkClicked[] };
+  if (page.event === "link.clicked" && Array.isArray(page.events)) return page.events;
   if (event.type !== "link.clicked") throw new WebhookVerificationError(`Expected link.clicked, got ${event.type}`);
   const d = event.data as LinkClickedData;
   return "events" in d && Array.isArray(d.events) ? d.events : [d as LinkClicked];
