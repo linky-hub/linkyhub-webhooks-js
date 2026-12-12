@@ -1,6 +1,6 @@
 # Changelog: @linkyhub/webhooks
 
-## 0.3.0 (unreleased)
+## 0.3.0 (2026-12-12)
 - `verifyLinkClicked` verifies page click webhooks the Standard Webhooks way (`id.timestamp.body`, 5-minute tolerance); the legacy `x-linkyhub-signature` is opt-in. Non-base64 custom secrets are used as raw bytes.
 
 ## 0.2.0 (2026-12-11)
